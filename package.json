@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Template de nouveau projet sveltejs",
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
     "release": "release-it"
   },
   "repository": {

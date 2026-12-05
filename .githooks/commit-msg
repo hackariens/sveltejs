@@ -1,0 +1,15 @@
+#!/usr/bin/env sh
+
+msg=$(cat "$1")
+
+# Allow automatic merge/revert messages
+case "$msg" in
+  Merge*|Revert*) exit 0 ;;
+esac
+
+# Conventional commits: type(scope): description
+if ! printf '%s' "$msg" | grep -qE '^(feat|fix|chore|docs|style|refactor|perf|test|build|ci|revert)(\([^)]+\))?: .+'; then
+  echo "Invalid commit message." >&2
+  echo "Expected: type(scope): description  (e.g. chore(deps): update foo)" >&2
+  exit 1
+fi

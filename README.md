@@ -49,7 +49,7 @@ task create:apps
 ## Launch
 
 ``` sh
-task sveltejs:exec
+task exec
 ```
 
 ## Author

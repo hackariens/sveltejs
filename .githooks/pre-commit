@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+set -e
+
+# Run all linters before committing
+if command -v task >/dev/null 2>&1; then
+  task lint:all
+else
+  echo "task not found; skipping lint" >&2
+fi

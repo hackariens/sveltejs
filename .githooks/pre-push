@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+set -e
+
+# Run e2e tests before pushing (requires a running stack + .env)
+if [ ! -f .env ]; then
+  echo "No .env; skipping cypress" >&2
+  exit 0
+fi
+
+npx cypress run

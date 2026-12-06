@@ -1,4 +1,4 @@
-version: 3
+version: '3'
 
 # Taskfile principal - Tâches globales et inclusions
 # Charge automatiquement les variables depuis le fichier .env s'il existe

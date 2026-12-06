@@ -14,7 +14,6 @@ includes:
 
 vars:
   # Variables avec valeurs par défaut depuis .env ou valeurs de fallback
-  PROJECT_NAME: '{{.PROJECT_NAME | default "sveltejs"}}'
   ENVIRONMENT: '{{.ENVIRONMENT | default "development"}}'
   STACK_NAME: '{{.STACK | default "sveltejs"}}'
   FOLDERLAMPY: '{{.FOLDERLAMPY | default "lampy"}}'
@@ -22,6 +21,27 @@ vars:
   DOCKERCOMPOSEFILE: '{{.DOCKERCOMPOSEFILE | default "docker-compose-lampy.yml"}}'
 
 tasks:
+  shell:
+    desc: "Ouvre un shell shell dans le conteneur www"
+    silent: true
+    cmds:
+    - task: docker:stack:shell
+      vars:
+        STACK_NAME: "{{.STACK_NAME}}"
+        SERVICE_NAME: "www"
+
+  create:apps:
+    desc: "Crée une nouvelle application sveltejs dans le dossier apps"
+    silent: true
+    cmds:
+    - |
+      if [ ! -d "apps" ]; then
+        npx --yes sv create apps --template minimal --types jsdoc --no-add-ons --install npm
+        task update:allowedHosts
+      else
+        echo "✅ Le dossier apps existe déjà, création ignorée"
+      fi
+
   default:
     desc: "Affiche l'aide et les tâches disponibles"
     silent: true
@@ -31,6 +51,49 @@ tasks:
     - echo "Tâches globales disponibles :"
     - task --list
     - echo ""
+
+  deploy:
+    desc: "Déploie les stacks Docker définies dans les fichiers docker-compose"
+    silent: true
+    cmds:
+    - task: docker:stack:deploy
+      vars:
+        COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
+        STACK_NAME: "{{.STACK_NAME}}"
+
+  exec:
+    desc: "Exécute une commande dans un conteneur en cours d'exécution"
+    silent: true
+    cmds:
+    - task: getpull-image
+    - task: create:apps
+    - task: deploy
+    - task: waiting
+    - task: ls
+
+  getpull-image:
+    desc: "Télécharge les images Docker définies dans le docker-compose.yml"
+    silent: true
+    cmds:
+    - task: docker:images:pull
+      vars:
+        COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
+
+  help:
+    desc: "Affiche l'aide détaillée"
+    aliases: [ h ]
+    silent: true
+    cmds:
+    - task: default
+
+  info:
+    desc: "Affiche les informations du projet avec les variables d'environnement"
+    silent: true
+    cmds:
+    - |
+      export PROJECT_VERSION=$(jq -r .version package.json)
+      echo "🛠️  {{.STACK_NAME}} v$PROJECT_VERSION - Collection de Taskfiles"
+      echo "Environnement: {{.ENVIRONMENT}}"
 
   lint:all:
     desc: "Exécute tous les linters disponibles"
@@ -44,48 +107,6 @@ tasks:
     - task: lint:action
     - task: lint:docker
 
-  info:
-    desc: "Affiche les informations du projet avec les variables d'environnement"
-    silent: true
-    cmds:
-    - |
-      export PROJECT_VERSION=$(jq -r .version package.json)
-      echo "🛠️  {{.PROJECT_NAME}} v$PROJECT_VERSION - Collection de Taskfiles"
-      echo "Environnement: {{.ENVIRONMENT}}"
-
-  help:
-    desc: "Affiche l'aide détaillée"
-    aliases: [ h ]
-    silent: true
-    cmds:
-    - task: default
-
-  getpull-image:
-    desc: "Télécharge les images Docker définies dans le docker-compose.yml"
-    silent: true
-    cmds:
-    - task: docker:images:pull
-      vars:
-        COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
-
-  deploy:
-    desc: "Déploie les stacks Docker définies dans les fichiers docker-compose"
-    silent: true
-    cmds:
-    - task: docker:stack:deploy
-      vars:
-        COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
-        STACK_NAME: "{{.STACK_NAME}}"
-
-  waiting:
-    desc: "Attend que les services soient opérationnels"
-    silent: true
-    cmds:
-    - task: docker:stack:check:containers:ready
-      vars:
-        CONTAINERS: "www"
-        STACK_NAME: "{{.STACK_NAME}}"
-
   ls:
     desc: "Liste les stacks et services Docker"
     silent: true
@@ -94,17 +115,12 @@ tasks:
       vars:
         STACK_NAME: "{{.STACK_NAME}}"
 
-  create:apps:
-    desc: "Crée une nouvelle application sveltejs dans le dossier apps"
-    silent: true
+  remove:
+    desc: "Remove stack {{.STACK_NAME}}"
     cmds:
-    - |
-      if [ ! -d "apps" ]; then
-        npx --yes sv create apps --template minimal --types jsdoc --no-add-ons --install npm
-        task update:allowedHosts
-      else
-        echo "✅ Le dossier apps existe déjà, création ignorée"
-      fi
+    - task: docker:stack:remove
+      vars:
+        STACK_NAME: "{{.STACK_NAME}}"
 
   update:allowedHosts:
     desc: "Met à jour automatiquement allowedHosts dans vite.config.js"
@@ -136,29 +152,11 @@ tasks:
         echo "❌ Fichier non trouvé"
       fi
 
-  exec:
-    desc: "Exécute une commande dans un conteneur en cours d'exécution"
+  waiting:
+    desc: "Attend que les services soient opérationnels"
     silent: true
     cmds:
-    - task: getpull-image
-    - task: create:apps
-    - task: deploy
-    - task: waiting
-    - task: ls
-
-  bash:
-    desc: "Ouvre un shell bash dans le conteneur www"
-    silent: true
-    cmds:
-    - task: docker:stack:shell
+    - task: docker:stack:check:containers:ready
       vars:
-        STACK_NAME: "{{.PROJECT_NAME}}"
-        SERVICE_NAME: "www"
-
-  remove:
-    desc: "Remove stack {{.PROJECT_NAME}}"
-    cmds:
-    - task: docker:stack:remove
-      vars:
-        STACK_NAME: "{{.PROJECT_NAME}}"
-
+        CONTAINERS: "www"
+        STACK_NAME: "{{.STACK_NAME}}"

@@ -21,7 +21,7 @@ compose; no app source is committed.
   `apps/vite.config.js` `allowedHosts` with `SERVERNAME`.
 - Launch full stack: `task exec` (pull images, create apps, deploy
   swarm, wait, list).
-- Shell in container: `task bash`.
+- Shell in container: `task shell`.
 - Lint all: `task lint:all` (yml, md ignoring `taskfiles,apps`,
   action, docker). Individual: `task lint:yml|md|action|docker`.
 - Cypress e2e: `npx cypress run` (config loads `.env` into

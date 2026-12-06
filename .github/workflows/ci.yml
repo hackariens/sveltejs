@@ -81,7 +81,7 @@ jobs:
         with:
           submodules: recursive
           repository: koromerzhin/lampy
-          ref: '6.1.1'
+          ref: '6.1.2'
           path: lampy
 
       - name: Setup cache
